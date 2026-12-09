@@ -9,7 +9,7 @@ struct DashboardView: View {
     @ScaledMetric(relativeTo: .caption2) private var legendFontSize: CGFloat = 10
     let onRefresh: () -> Void
     let onAdd: () -> Void
-    let onRemove: () -> Void
+    let onRemove: (Workspace) -> Void
     let onQuit: () -> Void
     @Environment(\.openSettings) private var openSettings
 
@@ -114,6 +114,26 @@ struct DashboardView: View {
                         workspace.displayName,
                         systemImage: model.selectedWorkspace == workspace ? "checkmark" : "folder"
                     )
+                }
+            }
+            Divider()
+            if let selected = model.selectedWorkspace {
+                Button(role: .destructive) {
+                    confirmRemoval(of: selected)
+                } label: {
+                    Label("Remove \(selected.displayName)\u{2026}", systemImage: "minus.circle")
+                }
+            } else {
+                Menu {
+                    ForEach(model.workspaces, id: \.root.path) { workspace in
+                        Button(role: .destructive) {
+                            confirmRemoval(of: workspace)
+                        } label: {
+                            Text("\(workspace.displayName)\u{2026}")
+                        }
+                    }
+                } label: {
+                    Label("Remove Workspace", systemImage: "minus.circle")
                 }
             }
         } label: {
@@ -265,15 +285,7 @@ struct DashboardView: View {
     private var footer: some View {
         HStack {
             // Leading-aligned so the glyph sits on the panel's left margin.
-            Button("Remove workspace", systemImage: "minus.circle") {
-                guard let workspace = model.selectedWorkspace else { return }
-                confirmRemoval(of: workspace)
-            }
-            .labelStyle(.iconOnly)
-            .disabled(model.selectedWorkspace == nil)
-            .frame(width: 24, height: 24, alignment: .leading)
-            .contentShape(Rectangle())
-            .help(model.selectedWorkspace.map { "Remove \($0.displayName)\u{2026}" } ?? "Choose a workspace to remove it")
+            footerRemoveControl
             Spacer()
             // The header's icon buttons are 24 points square; matching that keeps
             // the icon under the header's plus and gives it a real click target.
@@ -300,17 +312,48 @@ struct DashboardView: View {
         .padding(.vertical, 7)
     }
 
+    @ViewBuilder
+    private var footerRemoveControl: some View {
+        if let workspace = model.selectedWorkspace {
+            Button("Remove workspace", systemImage: "minus.circle") {
+                confirmRemoval(of: workspace)
+            }
+            .labelStyle(.iconOnly)
+            .frame(width: 24, height: 24, alignment: .leading)
+            .contentShape(Rectangle())
+            .help("Remove \(workspace.displayName)\u{2026}")
+        } else if !model.workspaces.isEmpty {
+            Menu {
+                ForEach(model.workspaces, id: \.root.path) { workspace in
+                    Button(role: .destructive) {
+                        confirmRemoval(of: workspace)
+                    } label: {
+                        Text("Remove \(workspace.displayName)\u{2026}")
+                    }
+                }
+            } label: {
+                Image(systemName: "minus.circle")
+                    .frame(width: 24, height: 24, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .accessibilityLabel("Remove workspace")
+            .help("Remove a workspace\u{2026}")
+        } else {
+            Button("Remove workspace", systemImage: "minus.circle") {}
+                .labelStyle(.iconOnly)
+                .disabled(true)
+                .frame(width: 24, height: 24, alignment: .leading)
+                .contentShape(Rectangle())
+                .help("No workspaces to remove")
+        }
+    }
+
     private func confirmRemoval(of workspace: Workspace) {
-        // The menu-bar window can close before a SwiftUI alert presents.
-        NSApp.activate(ignoringOtherApps: true)
-        let alert = NSAlert()
-        alert.messageText = "Remove workspace?"
-        alert.informativeText = "Work Tempo will stop tracking \(workspace.displayName) and delete any saved report. Your Git repository will remain on disk."
-        alert.alertStyle = .warning
-        alert.addButton(withTitle: "Cancel")
-        alert.addButton(withTitle: "Remove Workspace").hasDestructiveAction = true
-        if alert.runModal() == .alertSecondButtonReturn, model.selectedWorkspace == workspace {
-            onRemove()
+        if AppModel.confirmRemoval(of: workspace) {
+            onRemove(workspace)
         }
     }
 

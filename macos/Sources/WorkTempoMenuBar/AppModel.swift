@@ -110,8 +110,7 @@ final class AppModel: ObservableObject {
         Task { await cancelActiveRefresh(); requestRefresh(.manual, scopeOverride: .all) }
     }
 
-    func removeSelectedWorkspace() {
-        guard let workspace = selectedWorkspace else { return }
+    func remove(_ workspace: Workspace) {
         Task {
             await cancelActiveRefresh()
             do {
@@ -120,6 +119,18 @@ final class AppModel: ObservableObject {
                 applyError(error.localizedDescription)
             }
         }
+    }
+
+    static func confirmRemoval(of workspace: Workspace) -> Bool {
+        // The menu-bar window can close before a SwiftUI alert presents.
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = "Remove workspace?"
+        alert.informativeText = "Work Tempo will stop tracking \(workspace.displayName) and delete any saved report. Your Git repository will remain on disk."
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Remove Workspace").hasDestructiveAction = true
+        return alert.runModal() == .alertSecondButtonReturn
     }
 
     private func start() async {

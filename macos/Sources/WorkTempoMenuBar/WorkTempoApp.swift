@@ -15,7 +15,7 @@ struct WorkTempoApp: App {
                 model: model,
                 onRefresh: { model.toggleRefresh() },
                 onAdd: { model.chooseWorkspace() },
-                onRemove: { model.removeSelectedWorkspace() },
+                onRemove: { model.remove($0) },
                 onQuit: { NSApplication.shared.terminate(nil) }
             )
         } label: {
