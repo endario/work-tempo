@@ -121,11 +121,6 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func removeSelectedWorkspace() {
-        guard let workspace = selectedWorkspace else { return }
-        remove(workspace)
-    }
-
     static func confirmRemoval(of workspace: Workspace) -> Bool {
         // The menu-bar window can close before a SwiftUI alert presents.
         NSApp.activate(ignoringOtherApps: true)
