@@ -94,6 +94,24 @@ final class WorkspaceControllerTests: XCTestCase {
         XCTAssertEqual(state.scope, .all)
     }
 
+    func testRemovingWorkspaceInAllScopeAndUnselectedWorkspaceKeepsScope() async throws {
+        let fixture = try Fixture(self)
+        let controller = WorkspaceController(store: fixture.store)
+        _ = try await controller.load()
+        _ = try await controller.add(root: fixture.first.root)
+        _ = try await controller.add(root: fixture.second.root)
+
+        let afterAllRemoval = try await controller.remove(fixture.first)
+        XCTAssertEqual(afterAllRemoval.workspaces, [fixture.second])
+        XCTAssertEqual(afterAllRemoval.scope, .all)
+
+        _ = try await controller.add(root: fixture.first.root)
+        _ = try await controller.select(fixture.second)
+        let afterOtherRemoval = try await controller.remove(fixture.first)
+        XCTAssertEqual(afterOtherRemoval.workspaces, [fixture.second])
+        XCTAssertEqual(afterOtherRemoval.scope, .workspace(fixture.second))
+    }
+
     func testRemoveDeletesCachedReportBeforeWorkspaceCanBeReadded() async throws {
         let fixture = try Fixture(self)
         let reportURL = fixture.store.reportURL(for: fixture.first)
